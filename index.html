@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Time</title>
+<meta name="claude:search" content="Đồng hồ đếm ngược Study Time dạng vòng tròn, mặc định 25 phút, bấm vào chữ để bắt đầu. Nền GIF và màu chữ tự đổi theo giờ trong ngày và thời tiết Hà Nội. Giống một Pomodoro timer để nhúng vào Notion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4a590;--accent:#f29a7e;--ta:#ec5f95;--tb:#ff8db4;--time:#fff;--shadow:rgba(170,60,70,.35);--track:rgba(110,100,105,.6);--s:min(88vh,50vw)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800}
+.stage{position:fixed;inset:0;background:var(--bg);transition:background-color 1.2s}
+.bg{position:absolute;inset:0;background-size:cover;background-position:left center;opacity:0;transition:opacity 1.2s ease}
+.bg.on{opacity:1}
+.ring{position:absolute;right:5%;top:50%;width:var(--s);height:var(--s);transform:translateY(-50%)}
+svg{position:absolute;inset:0;width:100%;height:100%}
+.track{fill:none;stroke:var(--track);stroke-width:3;transition:stroke 1.2s}
+.arc{fill:none;stroke:var(--accent);stroke-width:14;stroke-linecap:round;transition:stroke 1.2s,stroke-dasharray .3s linear}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--time);transition:color 1.2s}
+.title{position:relative;isolation:isolate;border:0;background:none;padding:0 .1em;cursor:pointer;font:inherit;font-size:calc(var(--s)*.15);line-height:1;white-space:nowrap;filter:drop-shadow(0 .035em 0 var(--shadow));transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.title:hover{transform:scale(1.03)}
+.title:active{transform:scale(.97)}
+.title:focus-visible{outline:3px dashed var(--accent);outline-offset:8px;border-radius:14px}
+.title::before{content:attr(data-text);position:absolute;inset:0;padding:0 .1em;text-align:center;z-index:-1;color:#fff;-webkit-text-stroke:.28em #fff}
+.title span{display:block;background:linear-gradient(var(--tb) 0 57%,var(--ta) 57% 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.time{margin-top:.12em;font-size:calc(var(--s)*.17);line-height:1;font-variant-numeric:tabular-nums;user-select:none}
+.hint{margin-top:.6em;font-size:calc(var(--s)*.045);line-height:1.2;opacity:.85;user-select:none}
+@media (max-aspect-ratio:5/4){:root{--s:min(84vw,70vh)}.ring{right:auto;left:50%;transform:translate(-50%,-50%)}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg" id="a"></div>
+  <div class="bg" id="b"></div>
+  <div class="ring">
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <circle class="track" cx="200" cy="200" r="186"/>
+      <circle class="arc" id="arc" cx="200" cy="200" r="186" transform="scale(-1,1) translate(-400,0) rotate(-90 200 200)"/>
+    </svg>
+    <div class="center">
+      <button class="title" id="title" data-text="STUDY TIME"><span>STUDY TIME</span></button>
+      <div class="time" id="time" title="Bấm đúp để đặt lại">25:00</div>
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const MINUTES = Math.max(1, parseFloat(q.get('minutes')) || 25);   // ?minutes=45
+const FORCED = parseInt(q.get('scene')) || 0;                      // ?scene=1..8 để xem thử
+const LAT = 20.99, LON = 105.81;                                   // Thanh Xuân, Hà Nội
+
+// 1 sáng · 2 chiều · 3 bình minh/hoàng hôn · 4 chạng vạng · 5 mưa phùn · 6 cực lạnh · 7 mưa rào · 8 tối
+const THEMES = {
+  1:{bg:'#d6eef2',accent:'#3b95ad',ta:'#2c7f98',tb:'#58b4c9',time:'#1d5566',shadow:'rgba(25,85,105,.30)',track:'rgba(30,80,100,.45)'},
+  2:{bg:'#f6dde4',accent:'#e07aa0',ta:'#d2578a',tb:'#ee8fb1',time:'#8e3763',shadow:'rgba(160,60,100,.28)',track:'rgba(140,60,90,.40)'},
+  3:{bg:'#f4a590',accent:'#f29a7e',ta:'#ec5f95',tb:'#ff8db4',time:'#ffffff',shadow:'rgba(170,60,70,.35)',track:'rgba(110,100,105,.60)'},
+  4:{bg:'#b8439e',accent:'#ffd0ef',ta:'#ff7ac8',tb:'#ffb0dd',time:'#ffffff',shadow:'rgba(80,10,90,.40)',track:'rgba(255,255,255,.45)'},
+  5:{bg:'#e8d7d7',accent:'#7a8fa8',ta:'#5f7690',tb:'#8aa0b8',time:'#43586e',shadow:'rgba(60,80,110,.30)',track:'rgba(70,90,120,.45)'},
+  6:{bg:'#e9e6f4',accent:'#7a84c6',ta:'#5d67b3',tb:'#8c95d6',time:'#3d4688',shadow:'rgba(60,70,140,.30)',track:'rgba(70,80,150,.40)'},
+  7:{bg:'#a8d8de',accent:'#1f8c9b',ta:'#1b7d8f',tb:'#43b0bd',time:'#0e4a57',shadow:'rgba(10,70,85,.35)',track:'rgba(15,70,85,.45)'},
+  8:{bg:'#2c7fc0',accent:'#c4f4ff',ta:'#4cb5ff',tb:'#9fe6ff',time:'#ffffff',shadow:'rgba(0,40,110,.45)',track:'rgba(255,255,255,.40)'}
+};
+
+/* ---------- Nền + thời tiết ---------- */
+const layers = [$('#a'), $('#b')];
+let cur = 0, front = 0, W = null, sunrise = 390, sunset = 1050;   // phút trong ngày
+
+function setScene(n){
+  if (n === cur) return;
+  cur = n;
+  const t = THEMES[n];
+  for (const k in t) document.documentElement.style.setProperty('--' + k, t[k]);
+  const img = new Image();
+  img.onload = img.onerror = () => {
+    if (cur !== n) return;
+    const next = layers[1 - front];
+    next.style.backgroundImage = `url(${n}.gif)`;
+    next.classList.add('on');
+    layers[front].classList.remove('on');
+    front = 1 - front;
+  };
+  img.src = n + '.gif';
+}
+
+function nowMin(){
+  const p = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  return +p.find(x => x.type === 'hour').value * 60 + +p.find(x => x.type === 'minute').value;
+}
+
+const LIGHT_RAIN = new Set([51,53,55,56,57,61]);                  // mưa phùn, mưa nhỏ
+const HEAVY_RAIN = new Set([63,65,66,67,80,81,82,95,96,99]);      // mưa vừa/to, mưa rào, dông
+const SNOW = new Set([71,73,75,77,85,86]);
+
+function pickScene(){
+  if (FORCED >= 1 && FORCED <= 8) return FORCED;
+  const m = nowMin();
+  // Ưu tiên 1: các mốc đặc biệt theo giờ (bình minh, hoàng hôn, chạng vạng, đêm) - bất kể thời tiết
+  if (m >= sunrise - 45 && m < sunrise + 45) return 3;   // bình minh
+  if (m >= sunset - 60 && m < sunset + 10) return 3;     // hoàng hôn
+  if (m >= sunset + 10 && m < sunset + 50) return 4;     // chạng vạng
+  if (m >= sunset + 50 || m < sunrise - 45) return 8;    // đêm
+  // Ưu tiên 2: buổi sáng, buổi chiều - thời tiết thắng giờ
+  if (W){
+    if (HEAVY_RAIN.has(W.code)) return 7;
+    if (LIGHT_RAIN.has(W.code)) return 5;
+    if (W.temp < 10 || SNOW.has(W.code)) return 6;
+  }
+  return m < 690 ? 1 : 2;                                // sáng (đến 11:30) / chiều
+}
+
+async function loadWeather(){
+  try{
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code&daily=sunrise,sunset&timezone=Asia%2FBangkok&forecast_days=1`);
+    const j = await r.json();
+    W = { temp: j.current.temperature_2m, code: j.current.weather_code };
+    const hm = s => { const [h, m] = s.split('T')[1].split(':'); return +h * 60 + +m; };
+    sunrise = hm(j.daily.sunrise[0]);
+    sunset = hm(j.daily.sunset[0]);
+  }catch(e){ /* mất mạng: dùng giờ mặc định, không có thời tiết */ }
+  setScene(pickScene());
+}
+
+/* ---------- Đồng hồ ---------- */
+const total = MINUTES * 60000, C = 2 * Math.PI * 186;
+let left = total, running = false, done = false, endAt = 0, tick = null;
+
+function fmt(ms){
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(r)}` : `${p(m)}:${p(r)}`;
+}
+
+function render(){
+  const f = left / total, arc = $('#arc');
+  $('#time').textContent = fmt(left);
+  arc.style.strokeDasharray = `${C * f} ${C}`;
+  arc.style.opacity = f > 0 ? 1 : 0;
+  $('#hint').textContent = done ? 'hết giờ! bấm để học tiếp'
+    : running ? 'đang học · bấm để tạm dừng'
+    : left < total ? 'tạm dừng · bấm để tiếp tục'
+    : 'bấm vào STUDY TIME để bắt đầu';
+  document.title = running ? fmt(left) + ' · Study Time' : 'Study Time';
+}
+
+function chime(){
+  try{
+    const c = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880, 1100].forEach((hz, i) => {
+      const t = c.currentTime + i * .35, o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.25, t + .03);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + .55);
+    });
+  }catch(e){}
+}
+
+function step(){
+  left = Math.max(0, endAt - Date.now());
+  if (left <= 0){ clearInterval(tick); running = false; done = true; chime(); }
+  render();
+}
+
+function toggle(){
+  if (done){ left = total; done = false; }
+  if (running){
+    clearInterval(tick); running = false;
+    left = Math.max(0, endAt - Date.now());
+  } else {
+    running = true; endAt = Date.now() + left;
+    tick = setInterval(step, 200);
+  }
+  render();
+}
+
+$('#title').addEventListener('click', toggle);
+$('#time').addEventListener('dblclick', () => {
+  clearInterval(tick); running = false; done = false; left = total; render();
+});
+
+/* ---------- Khởi động ---------- */
+render();
+setScene(pickScene());
+loadWeather();
+setInterval(() => setScene(pickScene()), 60000);
+setInterval(loadWeather, 15 * 60000);
+</script>
+</body>
+</html>
