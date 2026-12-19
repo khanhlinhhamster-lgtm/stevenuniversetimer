@@ -25,9 +25,16 @@ svg{position:absolute;inset:0;width:100%;height:100%}
 .title:hover{transform:scale(1.03)}
 .title:active{transform:scale(.97)}
 .title:focus-visible{outline:3px dashed var(--accent);outline-offset:8px;border-radius:14px}
-.title::before{content:attr(data-text);position:absolute;inset:0;padding:0 .1em;text-align:center;z-index:-1;color:#fff;-webkit-text-stroke:.28em #fff}
+.title::before{content:attr(data-text);position:absolute;inset:0;padding:0 .1em;text-align:center;z-index:-1;color:#fff;text-shadow:0.150em 0.000em 0 #fff,0.147em 0.029em 0 #fff,0.139em 0.057em 0 #fff,0.125em 0.083em 0 #fff,0.106em 0.106em 0 #fff,0.083em 0.125em 0 #fff,0.057em 0.139em 0 #fff,0.029em 0.147em 0 #fff,0.000em 0.150em 0 #fff,-0.029em 0.147em 0 #fff,-0.057em 0.139em 0 #fff,-0.083em 0.125em 0 #fff,-0.106em 0.106em 0 #fff,-0.125em 0.083em 0 #fff,-0.139em 0.057em 0 #fff,-0.147em 0.029em 0 #fff,-0.150em 0.000em 0 #fff,-0.147em -0.029em 0 #fff,-0.139em -0.057em 0 #fff,-0.125em -0.083em 0 #fff,-0.106em -0.106em 0 #fff,-0.083em -0.125em 0 #fff,-0.057em -0.139em 0 #fff,-0.029em -0.147em 0 #fff,-0.000em -0.150em 0 #fff,0.029em -0.147em 0 #fff,0.057em -0.139em 0 #fff,0.083em -0.125em 0 #fff,0.106em -0.106em 0 #fff,0.125em -0.083em 0 #fff,0.139em -0.057em 0 #fff,0.147em -0.029em 0 #fff,0.100em 0.000em 0 #fff,0.097em 0.026em 0 #fff,0.087em 0.050em 0 #fff,0.071em 0.071em 0 #fff,0.050em 0.087em 0 #fff,0.026em 0.097em 0 #fff,0.000em 0.100em 0 #fff,-0.026em 0.097em 0 #fff,-0.050em 0.087em 0 #fff,-0.071em 0.071em 0 #fff,-0.087em 0.050em 0 #fff,-0.097em 0.026em 0 #fff,-0.100em 0.000em 0 #fff,-0.097em -0.026em 0 #fff,-0.087em -0.050em 0 #fff,-0.071em -0.071em 0 #fff,-0.050em -0.087em 0 #fff,-0.026em -0.097em 0 #fff,-0.000em -0.100em 0 #fff,0.026em -0.097em 0 #fff,0.050em -0.087em 0 #fff,0.071em -0.071em 0 #fff,0.087em -0.050em 0 #fff,0.097em -0.026em 0 #fff,0.050em 0.000em 0 #fff,0.046em 0.019em 0 #fff,0.035em 0.035em 0 #fff,0.019em 0.046em 0 #fff,0.000em 0.050em 0 #fff,-0.019em 0.046em 0 #fff,-0.035em 0.035em 0 #fff,-0.046em 0.019em 0 #fff,-0.050em 0.000em 0 #fff,-0.046em -0.019em 0 #fff,-0.035em -0.035em 0 #fff,-0.019em -0.046em 0 #fff,-0.000em -0.050em 0 #fff,0.019em -0.046em 0 #fff,0.035em -0.035em 0 #fff,0.046em -0.019em 0 #fff}
 .title span{display:block;background:linear-gradient(var(--tb) 0 57%,var(--ta) 57% 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.time{margin-top:.12em;font-size:calc(var(--s)*.17);line-height:1;font-variant-numeric:tabular-nums;user-select:none}
+.clock{display:flex;align-items:center;justify-content:center;gap:calc(var(--s)*.03);margin-top:.12em}
+.nav,.reset{font:inherit;color:inherit;background:none;border:calc(var(--s)*.008 + 1.5px) solid currentColor;cursor:pointer;line-height:1;opacity:.85;transition:transform .15s,opacity .15s;-webkit-tap-highlight-color:transparent}
+.nav:hover,.reset:hover{opacity:1;transform:scale(1.08)}
+.nav:active,.reset:active{transform:scale(.94)}
+.nav:focus-visible,.reset:focus-visible{outline:3px dashed var(--accent);outline-offset:4px}
+.nav{width:calc(var(--s)*.09);height:calc(var(--s)*.09);border-radius:50%;font-size:calc(var(--s)*.055);padding:0 0 .08em}
+.reset{margin-top:.5em;padding:.15em .9em .2em;border-radius:999px;font-size:calc(var(--s)*.05)}
+.time{font-size:calc(var(--s)*.17);line-height:1;font-variant-numeric:tabular-nums;user-select:none}
 .hint{margin-top:.6em;font-size:calc(var(--s)*.045);line-height:1.2;opacity:.85;user-select:none}
 @media (max-aspect-ratio:5/4){:root{--s:min(84vw,70vh)}.ring{right:auto;left:50%;transform:translate(-50%,-50%)}}
 </style>
@@ -43,8 +50,13 @@ svg{position:absolute;inset:0;width:100%;height:100%}
     </svg>
     <div class="center">
       <button class="title" id="title" data-text="STUDY TIME"><span>STUDY TIME</span></button>
-      <div class="time" id="time" title="Bấm đúp để đặt lại">25:00</div>
+      <div class="clock">
+        <button class="nav" id="prev" aria-label="Chế độ trước">&lt;</button>
+        <div class="time" id="time" title="Bấm đúp để đặt lại">25:00</div>
+        <button class="nav" id="next" aria-label="Chế độ sau">&gt;</button>
+      </div>
       <div class="hint" id="hint"></div>
+      <button class="reset" id="reset">RESET</button>
     </div>
   </div>
 </div>
@@ -127,7 +139,10 @@ async function loadWeather(){
 }
 
 /* ---------- Đồng hồ ---------- */
-const total = MINUTES * 60000, C = 2 * Math.PI * 186;
+const MODES = [25, 15, 10, 5];                                      // các chế độ giờ (phút)
+if (!MODES.includes(MINUTES)) MODES.unshift(MINUTES);
+let mi = MODES.indexOf(MINUTES), total = MINUTES * 60000;
+const C = 2 * Math.PI * 186;
 let left = total, running = false, done = false, endAt = 0, tick = null;
 
 function fmt(ms){
@@ -141,10 +156,10 @@ function render(){
   $('#time').textContent = fmt(left);
   arc.style.strokeDasharray = `${C * f} ${C}`;
   arc.style.opacity = f > 0 ? 1 : 0;
-  $('#hint').textContent = done ? 'hết giờ! bấm để học tiếp'
-    : running ? 'đang học · bấm để tạm dừng'
-    : left < total ? 'tạm dừng · bấm để tiếp tục'
-    : 'bấm vào STUDY TIME để bắt đầu';
+  const label = MODES[mi] >= 15 ? 'Đang cặm cụi' : 'Đang nghỉ ngơi';   // 25, 15 = học · 10, 5 = nghỉ
+  $('#hint').textContent = done ? 'hết giờ! bấm để tiếp tục'
+    : (!running && left < total) ? 'tạm dừng · bấm để tiếp tục'
+    : label;
   document.title = running ? fmt(left) + ' · Study Time' : 'Study Time';
 }
 
@@ -182,9 +197,12 @@ function toggle(){
 }
 
 $('#title').addEventListener('click', toggle);
-$('#time').addEventListener('dblclick', () => {
-  clearInterval(tick); running = false; done = false; left = total; render();
-});
+function reset(){ clearInterval(tick); running = false; done = false; left = total; render(); }
+function setMode(d){ mi = (mi + d + MODES.length) % MODES.length; total = MODES[mi] * 60000; reset(); }
+$('#time').addEventListener('dblclick', reset);
+$('#reset').addEventListener('click', reset);
+$('#prev').addEventListener('click', () => setMode(-1));   // 25 -> 5 -> 10 -> 15 -> 25
+$('#next').addEventListener('click', () => setMode(1));    // 25 -> 15 -> 10 -> 5 -> 25
 
 /* ---------- Khởi động ---------- */
 render();
